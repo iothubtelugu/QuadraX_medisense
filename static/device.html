@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediSense AI — 3D Virtual Dispenser &amp; Smartwatch</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <link rel="stylesheet" href="/static/css/device.css?v=3.1" />
+  <link rel="stylesheet" href="/static/css/care.css?v=3.1" />
+</head>
+<body class="twin">
+  <div id="appLoader" class="app-loader" aria-hidden="true">
+    <img src="/static/img/logo.svg" alt="" width="54" height="54" />
+    <strong style="font-size:1.1rem;letter-spacing:0.02em;">MediSense AI</strong>
+    <div class="loader-bar"></div>
+    <span style="font-size:0.78rem;color:#8fb3d9;">Initializing 3D Digital Twin &amp; Smartwatch…</span>
+  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img class="brand-svg" src="/static/img/logo.svg" alt="MediSense AI Logo" width="40" height="40" />
+        <div>
+          <h1 class="brand-title">MediSense <em>AI</em></h1>
+          <p class="brand-sub" data-i18n="brandSubDevice">3D Digital Twin &amp; Patient Smartwatch Cockpit</p>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <span id="wsBadge" class="status-chip offline"><span class="dot"></span><span>Connecting…</span></span>
+        <span id="clockBadge" class="status-chip clock">--:--:--</span>
+        <button id="audioToggleBtn" type="button" class="btn btn-sm btn-soft-teal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span data-i18n="enableSound">Enable Sound</span>
+        </button>
+        <a class="mode-switch-link" href="/dashboard">
+          <span data-i18n="caregiverView">Caregiver View</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <details class="tools">
+          <summary aria-label="Display and session controls"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#sliders"/></svg></summary>
+          <div class="tool-menu"><a class="mode-switch-link" href="/dashboard">
+          <span data-i18n="caregiverView">Caregiver View</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a><button id="langToggleBtn" type="button" class="btn btn-sm btn-outline" title="Switch English / Telugu">తెలుగు</button>
+        <button id="fontToggleBtn" type="button" class="btn btn-sm btn-outline" title="Toggle Large Font Mode" aria-label="Toggle Large Font Mode">A+</button>
+        <button id="contrastToggleBtn" type="button" class="btn btn-sm btn-outline" title="Toggle High Contrast Mode" aria-label="Toggle High Contrast Mode">◐</button>
+        </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="careBar" class="care-bar" aria-label="Patient workspace">
+      <button class="btn btn-outline" id="allPeople" data-i18n="allPatients">All patients</button>
+      <select aria-label="Current patient" id="patientPicker"></select>
+      <button id="showWatch" class="btn btn-outline"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pulse"/></svg> <span data-i18n="careWatch">Care watch</span> <b id="noteCount"></b></button>
+      <select aria-label="Animation mode" id="motion"><option value="full">Full motion</option><option value="reduced">Reduced</option><option value="off">Motion off</option></select>
+    </section>
+    <div id="crossSOS" role="alert"></div>
+    <section id="roster" hidden></section>
+    <!-- Accelerated Virtual Time Indicator Banner -->
+    <div id="simClockBanner" class="sim-clock-banner hidden" role="status" aria-live="polite">
+      <span id="simClockBannerText">VIRTUAL TIME MACHINE ACTIVE</span>
+      <button id="bannerResetClockBtn" type="button" class="btn btn-sm btn-outline">Reset Clock (1×)</button>
+    </div>
+
+    <!-- Persistent Emergency SOS Banner -->
+    <section id="sosBanner" class="sos-banner hidden" role="alert" aria-live="assertive">
+      <div class="sos-banner-left">
+        <div class="sos-icon-wrap" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="sosTitle">EMERGENCY SOS ACTIVE</h2>
+          <p id="sosDetails">Patient pressed the Emergency SOS button. Local caregiver alert active.</p>
+        </div>
+      </div>
+      <button id="resolveSosBtn" type="button" class="btn btn-white-red" data-i18n="resolveEmergency">Resolve Emergency</button>
+    </section>
+
+    <!-- BOTTOM COMMAND DOCK TABS (Controls | Judge Demo Centre | Virtual Time Machine | Digital Twin Diagnostics) -->
+    <div class="tab-shell">
+      <div class="tablist" role="tablist" aria-label="Dispenser command modules">
+        <button type="button" role="tab" id="dtab-controls" aria-selected="true" tabindex="0" data-panel="dpanel-controls">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#cube"/></svg><span data-i18n="tabControls">Controls &amp; QR</span>
+        </button>
+        <button type="button" role="tab" id="dtab-demo" aria-selected="false" tabindex="-1" data-panel="dpanel-demo">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#play"/></svg><span data-i18n="tabDemo">Judge Demo Centre</span>
+        </button>
+        <button type="button" role="tab" id="dtab-clock" aria-selected="false" tabindex="-1" data-panel="dpanel-clock">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#clock"/></svg><span data-i18n="tabClock">Virtual Time Machine</span>
+        </button>
+        <button type="button" role="tab" id="dtab-diag" aria-selected="false" tabindex="-1" data-panel="dpanel-diag">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pulse"/></svg><span data-i18n="tabDiag">Twin Diagnostics</span>
+          <span id="diagFaultBadge" class="tab-count hidden">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="scenario-live" hidden>
+      <span id="scenarioLiveText"></span>
+      <button class="btn btn-outline btn-sm" id="scenarioReturn">Demo controls</button>
+    </div>
+    <!-- D-TAB 1: MANUAL HARDWARE CONTROLS & LIVE ACTIVITY -->
+    <div id="dpanel-controls" role="tabpanel" aria-labelledby="dtab-controls">
+      <div class="panel-inner">
+    <!-- TOP HERO: 3D Dispenser + Patient Companion Smartwatch -->
+    <div class="device-layout">
+      <!-- Left: Interactive 3D Smart Dispenser -->
+      <section id="chassis" class="stage-card" aria-label="Interactive 3D MediSense AI Dispenser">
+        <div class="stage-top">
+          <div>
+            <strong data-i18n="virtualDispenser">Virtual dispenser</strong>
+            <div class="muted">Select a bin or tap the TFT to expand.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <button class="cam-btn" id="openTft">TFT</button><div class="camera-bar" role="group" aria-label="3D camera view presets">
+              <button type="button" class="cam-btn active" aria-pressed="true" data-cam="perspective">Perspective</button>
+              <button type="button" class="cam-btn" aria-pressed="false" data-cam="front">Front</button>
+              <button type="button" class="cam-btn" aria-pressed="false" data-cam="rear" hidden>Rear</button>
+              <button type="button" class="cam-btn" aria-pressed="false" data-cam="side">Cutaway</button>
+              <button type="button" class="cam-btn" data-cam="reset" aria-label="Reset view" title="Reset view"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#reset"/></svg></button>
+            </div>
+            <span id="systemStatusBadge" class="badge b-acknowledged">SYSTEM READY</span>
+          </div>
+        </div>
+
+        <div class="stage-viewport" id="stageViewport">
+          <div id="orbit" hidden>
+            <canvas tabindex="0" aria-label="3D dispenser. Drag or use arrow keys to orbit. Scroll, pinch or use plus and minus to zoom. Shift-drag or use two fingers to pan while zoomed. Select a bin to dispense."></canvas>
+            <div class="lens"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
+            <span class="orbit-tip">Drag to rotate · Pinch or scroll to zoom</span>
+          </div>
+          <div class="device-3d-wrap cam-perspective" id="device3dWrap">
+            <img class="device-3d-img" src="/static/img/medisense_3d.png" alt="3D model of MediSense AI 4-compartment smart medicine dispenser" />
+
+            <div class="model-shell" aria-hidden="true">
+              <div class="model-cavity"><i></i><i></i><i></i><i></i></div>
+              <div class="model-face"></div><div class="model-tray"></div>
+            </div>
+            <!-- Clickable 3D Hopper Hotspots -->
+            <button type="button" id="h3d-1" class="hopper-3d h3d-1" data-trigger="1" aria-label="Dispense Slot 1">
+              <span class="hopper-3d-tag" id="h3d-tag-1">S1</span>
+            </button>
+            <button type="button" id="h3d-2" class="hopper-3d h3d-2" data-trigger="2" aria-label="Dispense Slot 2">
+              <span class="hopper-3d-tag" id="h3d-tag-2">S2</span>
+            </button>
+            <button type="button" id="h3d-3" class="hopper-3d h3d-3" data-trigger="3" aria-label="Dispense Slot 3">
+              <span class="hopper-3d-tag" id="h3d-tag-3">S3</span>
+            </button>
+            <button type="button" id="h3d-4" class="hopper-3d h3d-4" data-trigger="4" aria-label="Dispense Slot 4">
+              <span class="hopper-3d-tag" id="h3d-tag-4">S4</span>
+            </button>
+
+            <canvas id="flatDisplay" class="lcd-3d-overlay" width="480" height="320"></canvas>
+            <!-- LEDs & Buzzer Wave -->
+            <span id="led3dGreen" class="led-3d led-3d-green on" aria-hidden="true"></span>
+            <span id="led3dAmber" class="led-3d led-3d-amber" aria-hidden="true"></span>
+            <span id="led3dBlue" class="led-3d led-3d-blue" aria-hidden="true"></span>
+            <span id="buzzer3dWave" class="buzzer-3d-wave" aria-hidden="true"></span>
+
+            <!-- Clickable 3D SOS & ACK Buttons -->
+            <button type="button" id="sos3dBtn" class="btn-3d-hotspot btn-3d-sos" title="Press Red Emergency SOS" aria-label="Press Red Emergency SOS on 3D dispenser"></button>
+            <button type="button" id="ack3dBtn" class="btn-3d-hotspot btn-3d-ack" title="Press Green Acknowledge Button" aria-label="Press Green ACK on 3D dispenser"></button>
+
+            <!-- Tray Multi-Tablet Drop, IR Beam & Cutaway Servo Glow -->
+            <span id="trayDropPill" class="tray-drop-pill" aria-hidden="true"></span>
+
+            <span id="ir3dBeam" class="ir-3d-beam" aria-hidden="true"></span>
+            <span id="cutawayServoGlow" class="cutaway-servo-glow" aria-hidden="true"></span>
+
+          </div>
+          <div class="telemetry">            <!-- Floating Live Hardware HUD Chips -->
+            <div class="hud-chip hud-esp">
+              <span class="hud-k">Controller</span>
+              <span id="hudEspVal" class="hud-v" style="color:#059669;">ONLINE · SIM</span>
+            </div>
+            <div class="hud-chip hud-servo">
+              <span class="hud-k">Servo gates</span>
+              <span id="hudServoVal" class="hud-v">ALL CLOSED 0°</span>
+            </div>
+            <div class="hud-chip hud-ir">
+              <span class="hud-k">IR sensor</span>
+              <span id="hudIrVal" class="hud-v">BEAM CLEAR</span>
+            </div>
+            <div class="hud-chip hud-btn-tip">
+              <span class="hud-k">Telemetry</span>
+              <span id="hudBuzzerVal" class="hud-v">HEALTHY 100%</span>
+            </div>
+            <div class="hud-chip hud-env">
+              <span class="hud-k">Chamber DHT11</span>
+              <span id="hudEnvVal" class="hud-v">—</span>
+            </div>
+          </div>
+        </div>
+          <div class="sim-toolbar">
+            <div class="sim-toolbar-group">
+              <button id="irPassageBtn" type="button" class="btn btn-teal" data-i18n="simIr">Simulate IR Passage</button>
+              <button id="jamBtn" type="button" class="btn btn-soft-amber" data-i18n="simJam">Simulate Dispenser Jam</button>
+            </div>
+            <div class="tactile-row">
+                <button id="ackBtn" type="button" class="btn btn-green">
+                  <span data-i18n="greenAck">Green ACK</span>
+                </button>
+                <button id="sosBtn" type="button" class="btn btn-red">
+                  <span data-i18n="redSos">Red SOS</span>
+                </button>
+              </div>
+            <button id="resetDemoBtn" type="button" class="btn btn-outline" data-i18n="resetDemo">Reset Demo</button>
+          </div>
+      </section>
+
+      <!-- Right: Upgraded Patient Companion Virtual Smartwatch -->
+      <aside class="sidebar-stack">
+        <section class="card" aria-label="Patient Virtual Smartwatch">
+          <div class="card-header" style="margin-bottom:0.55rem;">
+            <h2 class="card-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><polyline points="12 9 12 12 13.5 13.5"/><path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"/></svg>
+              <span data-i18n="patientWatch">Patient Smartwatch</span>
+            </h2>
+            <span id="watchLinkBadge" class="badge b-passage_detected">WS Synced</span>
+          </div>
+
+          <div class="watch-stage">
+            <div id="watchAssembly" class="watch-assembly">
+              <div class="watch-strap top" aria-hidden="true"></div>
+              <div class="watch-body-wrap">
+                <div class="watch-case">
+                  <div id="watchScreen" class="watch-screen" aria-live="polite">
+                    <div class="watch-status-bar">
+                      <span id="watchConnLabel" class="watch-sync-dot">WS TWIN</span>
+                      <span id="watchMiniClock">--:--</span>
+                    </div>
+
+                    <div id="watchMainView" class="watch-main">
+                      <span id="watchPill" class="watch-alert-pill">MediSense Watch</span>
+                      <div id="watchTimeBig" class="watch-time-big">--:--</div>
+                      <div class="watch-dose"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pill"/></svg><div id="watchHeadline" class="watch-headline" data-i18n="systemReady">System Ready</div>
+                      <div id="watchSub" class="watch-sub">Next Dose --:--</div></div>
+                      <button id="watchAckBtn" type="button" class="watch-action-btn hidden" data-i18n="tapAck">Tap to ACK</button>
+                    </div>
+
+                    <div id="watchFeedView" class="watch-feed-view hidden"></div>
+
+                    <div class="watch-nav" role="group" aria-label="Smartwatch display view">
+                      <button id="watchTabLive" type="button" class="watch-nav-btn active">Live</button>
+                      <button id="watchTabFeed" type="button" class="watch-nav-btn">Updates</button>
+                    </div>
+                  </div>
+                </div>
+                <button id="watchCrownBtn" type="button" class="watch-crown" title="Digital Crown: Toggle Live / Updates or Scroll" aria-label="Digital Crown button"></button>
+                <button id="watchSideSosBtn" type="button" class="watch-side-sos" title="Red Side Button: Trigger Emergency SOS" aria-label="Smartwatch SOS side button"></button>
+              </div>
+              <div class="watch-strap bottom" aria-hidden="true"></div>
+            </div>
+
+            <div class="watch-footer-note">
+              <button id="watchSosQuickBtn" type="button" class="btn btn-sm btn-red" style="min-height:32px;font-size:0.75rem;" data-i18n="watchSos">Watch SOS</button>
+              <span class="muted" style="font-size:0.73rem;" data-i18n="watchSub">Virtual companion display · Local WebSocket</span>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+
+    <div class="display-grid">
+      <section id="displayDock" class="card">
+        <div class="care-head"><strong data-i18n="touchDisplay">Touch display</strong><span id="screenLabel"></span></div>
+        <canvas id="tft" width="480" height="320" tabindex="0" aria-label="Touch display. Use left or right arrow to change page."></canvas>
+        <div id="screenNav"></div>
+      </section>
+      <section class="card" id="devicePlan"></section>
+    </div>
+    <!-- Guided 3-Step Interactive Bar -->
+    <section class="guide-bar" aria-label="Interactive walkthrough guide">
+      <div class="guide-steps">
+        <span id="step1Chip" class="guide-step active"><span class="num">1</span> <span data-i18n="step1">Dispense Dose</span></span>
+        <span id="step2Chip" class="guide-step"><span class="num">2</span> <span data-i18n="step2">IR Passage / Jam</span></span>
+        <span id="step3Chip" class="guide-step"><span class="num">3</span> <span data-i18n="step3">Patient ACK</span></span>
+      </div>
+      <div class="guide-hint" id="guideHint">
+        <span>Click any <strong>hopper directly on the 3D dispenser</strong> (or start a Judge Demo Scenario below).</span>
+      </div>
+    </section>
+
+<div class="device-lower"><section class="card">
+          <div class="console-strip" style="margin-top:0;">
+            <div class="display-label">Colour TFT · 480 × 320 <span id="clockSourceLabel"></span></div>
+            <div class="console-right">
+              <div class="indicator-strip">
+                <div class="leds">
+                  <span class="led-item"><span id="ledGreen" class="led green on"></span>Ready</span>
+                  <span class="led-item"><span id="ledBlue" class="led blue"></span>Remind</span>
+                  <span class="led-item"><span id="ledRed" class="led red"></span>Alert</span>
+                </div>
+                <span id="buzzerBadge" class="buzzer-tag">Buzzer: OFF</span>
+              </div>
+
+  
+            </div>
+          </div>
+
+          <div class="slots-deck" id="compartmentsContainer"></div>
+
+        </section>
+
+        <section class="card">
+          <div class="card-header" style="margin-bottom:0.5rem;">
+            <h2 class="card-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Caregiver Smartphone</span>
+            </h2>
+            <span id="clientCountBadge" class="badge b-reminder_active">0 Clients</span>
+          </div>
+          <div class="qr-card-body">
+            <div class="qr-frame" style="width:136px;height:136px;">
+              <img id="patientQr" alt="QR code for Caregiver Dashboard" />
+            </div>
+            <div class="url-row">
+              <span id="lanDashboardUrl" class="url-text">http://127.0.0.1:8000/dashboard</span>
+              <button id="copyUrlBtn" type="button" class="btn btn-sm btn-soft-blue">Copy</button>
+            </div>
+          </div>
+        </section>
+        </div>
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="liveActivity">Live activity</h2>
+            <span class="muted">History is kept when the demo resets.</span>
+          </div>
+          <div id="recentEventsList" class="timeline-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- D-TAB 2: JUDGE DEMO CONTROL CENTRE (Upgrade 1) -->
+    <div id="dpanel-demo" role="tabpanel" aria-labelledby="dtab-demo" hidden>
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="judgeDemoTitle">Judge Demo Control Centre</h2>
+              <p class="muted" style="margin:0.15rem 0 0;">Run a scenario on the dispenser. Live events also appear on the caregiver dashboard.</p>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button id="guidedStartBtn" type="button" class="btn btn-sm btn-primary">Start guided tour</button>
+              <button id="demoPauseBtn" type="button" class="btn btn-sm btn-outline">Pause</button>
+              <button id="demoResumeBtn" type="button" class="btn btn-sm btn-soft-teal">Resume</button>
+              <button id="demoResetBtn" type="button" class="btn btn-sm btn-outline">Reset</button>
+            </div>
+          </div>
+
+          <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:0.85rem 1rem;margin-bottom:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.45rem;">
+              <strong id="demoStepLabel" style="font-size:0.88rem;color:var(--ink);">Select a scenario to begin live judge demonstration.</strong>
+              <span id="demoStatusBadge" class="badge b-scheduled">IDLE</span>
+            </div>
+            <div class="progress-track">
+              <div id="demoProgressFill" class="progress-fill" style="width:0%;"></div>
+            </div>
+            <div id="demoSummaryBox" class="muted" style="margin-top:0.5rem;font-weight:600;color:var(--teal-dark);"></div>
+          </div>
+
+          <div id="scenarioGrid" class="scenario-grid"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- D-TAB 3: VIRTUAL TIME MACHINE (Upgrade 2) -->
+    <div id="dpanel-clock" role="tabpanel" aria-labelledby="dtab-clock" hidden>
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="virtualClockTitle">Virtual time machine</h2>
+            <span id="clockModeTag" class="badge b-reminder_active">REAL-TIME 1×</span>
+          </div>
+
+          <div class="clock-console">
+            <div class="clock-readout-card">
+              <div class="muted" style="color:#94a3b8;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.06em;">Simulated RTC Date &amp; Time</div>
+              <div id="vClockTimeBig" class="clock-readout-big">--:--:--</div>
+              <div id="vClockDateBig" style="font-family:var(--mono);font-size:0.86rem;color:#cbd5e1;margin-top:0.2rem;">----/--/--</div>
+              <div id="vClockLabelSub" style="font-size:0.74rem;color:#93c5fd;margin-top:0.4rem;">REAL-TIME 1×</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.7rem;">
+              <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                <button type="button" class="btn btn-sm btn-outline clk-speed-btn" data-speed="1">1× Real-Time</button>
+                <button type="button" class="btn btn-sm btn-soft-blue clk-speed-btn" data-speed="10">10× Accelerated</button>
+                <button type="button" class="btn btn-sm btn-primary clk-speed-btn" data-speed="60">60× Fast</button>
+                <button id="clkPauseBtn" type="button" class="btn btn-sm btn-outline">Pause</button>
+                <button id="clkResumeBtn" type="button" class="btn btn-sm btn-soft-teal">Resume</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                <button type="button" class="btn btn-sm btn-teal clk-adv-btn" data-sec="300">+5 Minutes</button>
+                <button type="button" class="btn btn-sm btn-teal clk-adv-btn" data-sec="3600">+1 Hour</button>
+                <button type="button" class="btn btn-sm btn-teal clk-adv-btn" data-sec="86400">+1 Day</button>
+                <button id="clkNextDoseBtn" type="button" class="btn btn-sm btn-primary">Trigger Next Scheduled Dose</button>
+                <button id="clkResetBtn" type="button" class="btn btn-sm btn-outline">Reset Virtual Clock</button>
+              </div>
+              <p class="muted" style="margin:0;">Advancing time also advances dose deadlines. Return to the dispenser to simulate passage and acknowledge a dose.</p>
+            </div>
+          </div>
+
+          <h3 style="margin:1rem 0 0.4rem;font-size:0.88rem;color:var(--ink);">Upcoming doses</h3>
+          <div id="clockTimelineGrid" class="timeline-chips"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- D-TAB 4: DIGITAL TWIN DIAGNOSTICS & FAULT-INJECTION LAB (Upgrade 5) -->
+    <div id="dpanel-diag" role="tabpanel" aria-labelledby="dtab-diag" hidden>
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="diagnosticsTitle">Digital twin diagnostics</h2>
+              <p class="muted" style="margin:0.15rem 0 0;">Inspect 15 virtual components and simulate a failure.</p>
+            </div>
+            <span id="diagHealthBadge" class="badge b-acknowledged">HEALTHY · 100%</span>
+          </div>
+
+          <!-- Component Fault-Injection Laboratory -->
+          <div class="fault-lab-box">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.65rem;">
+              <strong style="font-size:0.88rem;color:#ffd287;">Fault simulation</strong>
+              <button id="clearAllFaultsBtn" type="button" class="btn btn-sm btn-teal">Clear simulated faults</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+              <select aria-label="Affected compartment" id="faultSlotSelect" style="width:auto;min-width:110px;">
+                <option value="1">Slot 1</option>
+                <option value="2">Slot 2</option>
+                <option value="3">Slot 3</option>
+                <option value="4">Slot 4</option>
+              </select>
+              <select aria-label="Simulated fault" id="faultTypeSelect" style="width:auto;min-width:230px;">
+                <option value="SERVO_JAM">Servo Gate Jam</option>
+                <option value="SERVO_FAILURE">Servo Movement Failure</option>
+                <option value="IR_STUCK_ACTIVE">IR Sensor Stuck Active</option>
+                <option value="IR_STUCK_INACTIVE">IR Sensor Stuck Inactive</option>
+                <option value="IR_PASSAGE_TIMEOUT">IR Passage Timeout</option>
+                <option value="LCD_UNAVAILABLE">Virtual TFT unavailable</option>
+                <option value="BUZZER_FAILURE">Buzzer Failure</option>
+                <option value="CONTROLLER_OFFLINE">Virtual Controller Offline</option>
+                <option value="WS_DISCONNECT">WebSocket Disconnection</option>
+              </select>
+              <button id="injectFaultBtn" type="button" class="btn btn-sm btn-red">Inject fault</button>
+            </div>
+          </div>
+
+          <div id="diagnosticsGrid" class="diag-grid"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="safety-bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div data-i18n="safetyNote">
+        <strong>Clinical Accuracy:</strong> Dispensing ≠ Passage Detection ≠ Patient Acknowledgement ≠ Confirmed Ingestion. Every acknowledged dose is logged as <strong>"Acknowledged – Ingestion Unverified"</strong>.
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/js/live.js"></script>
+  <script src="/static/js/inventory.js"></script>
+  <script src="/static/js/audio.js"></script>
+  <script src="/static/js/i18n.js?v=3.1"></script>
+  <script src="/static/js/care.js?v=3.1"></script>
+  <script src="/static/js/companion.js?v=3.1"></script>
+  <script src="/static/vendor/three-174.min.js"></script>
+  <script src="/static/js/tft.js?v=3.1"></script>
+  <script src="/static/js/dispenser.js"></script>
+  <script src="/static/js/device.js?v=3.1"></script>
+</body>
+</html>

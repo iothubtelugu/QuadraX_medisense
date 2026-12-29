@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediSense AI — Caregiver Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=3.1" />
+  <link rel="stylesheet" href="/static/css/care.css?v=3.1" />
+</head>
+<body class="care">
+  <div id="appLoader" class="app-loader" aria-hidden="true">
+    <img src="/static/img/logo.svg" alt="" width="54" height="54" />
+    <strong style="font-size:1.1rem;letter-spacing:0.02em;">MediSense AI</strong>
+    <div class="loader-bar"></div>
+    <span style="font-size:0.78rem;color:#8fb3d9;">Synchronizing Caregiver Dashboard…</span>
+  </div>
+
+  <!-- Live Smart Notification Pop-up Stack -->
+  <div id="notifStack" class="notif-stack" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <img class="brand-svg" src="/static/img/logo.svg" alt="MediSense AI Logo" width="40" height="40" />
+        <div>
+          <h1 class="brand-title">MediSense <em>AI</em></h1>
+          <p class="brand-sub" data-i18n="brandSubDash">Caregiver Monitoring &amp; Analytics Platform</p>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <span id="wsBadge" class="status-chip offline"><span class="dot"></span><span>Connecting…</span></span>
+        <span id="clockBadge" class="status-chip clock">--:--:--</span>
+        <button id="audioToggleBtn" type="button" class="btn btn-sm btn-soft-teal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span data-i18n="alertSound">Alert Sound</span>
+        </button>
+        <a class="mode-switch-link" href="/device">
+          <span data-i18n="dispenserView">Dispenser View</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <details class="tools">
+          <summary aria-label="Display and session controls"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#sliders"/></svg></summary>
+          <div class="tool-menu"><a class="mode-switch-link" href="/device">
+          <span data-i18n="dispenserView">Dispenser View</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a><button id="langToggleBtn" type="button" class="btn btn-sm btn-outline" title="Switch English / Telugu">తెలుగు</button>
+        <button id="fontToggleBtn" type="button" class="btn btn-sm btn-outline" title="Large Font Mode" aria-label="Toggle Large Font">A+</button>
+        <button id="contrastToggleBtn" type="button" class="btn btn-sm btn-outline" title="High Contrast Mode" aria-label="Toggle High Contrast">◐</button>
+        <button id="lockSessionBtn" type="button" class="btn btn-sm btn-outline" title="Lock Demo Caregiver Session">Lock</button>
+        </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="careBar" class="care-bar" aria-label="Patient workspace">
+      <button class="btn btn-outline" id="allPeople" data-i18n="allPatients">All patients</button>
+      <select aria-label="Current patient" id="patientPicker"></select>
+      <button id="showWatch" class="btn btn-outline"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pulse"/></svg> <span data-i18n="careWatch">Care watch</span> <b id="noteCount"></b></button>
+      <select aria-label="Animation mode" id="motion"><option value="full">Full motion</option><option value="reduced">Reduced</option><option value="off">Motion off</option></select>
+    </section>
+    <div id="crossSOS" role="alert"></div>
+    <section id="roster" hidden></section>
+    <!-- Accelerated Virtual Clock Indicator -->
+    <div id="simClockBanner" class="sim-clock-banner hidden" role="status" aria-live="polite">
+      <span id="simClockBannerText">SIMULATED TIME ACTIVE</span>
+      <span class="muted">Controlled by Virtual Time Machine</span>
+    </div>
+
+    <!-- Persistent Emergency SOS Banner (Never auto-clears) -->
+    <section id="sosBanner" class="sos-banner hidden" role="alert" aria-live="assertive">
+      <div class="sos-banner-left">
+        <div class="sos-icon-wrap" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </div>
+        <div>
+          <h2 data-i18n="sosTitle">EMERGENCY SOS ACTIVE</h2>
+          <p id="sosDetails">Local caregiver alert only (not connected to external emergency services). Resolve manually after confirming patient safety.</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <input aria-label="Caregiver response note" id="sosResolveNotes" type="text" placeholder="Caregiver response note…" style="width:200px;min-height:40px;" />
+        <button id="resolveEmergencyBtn" type="button" class="btn btn-white-red" data-i18n="resolveEmergency">Resolve Emergency</button>
+      </div>
+    </section>
+
+    <!-- Accessible 5-Tab Navigation -->
+    <div class="tab-shell">
+      <div class="tablist" role="tablist" aria-label="Caregiver dashboard sections">
+        <button type="button" role="tab" id="tab-overview" aria-selected="true" tabindex="0" data-panel="panel-overview">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span data-i18n="tabOverview">Overview</span>
+        </button>
+        <button type="button" role="tab" id="tab-schedules" aria-selected="false" tabindex="-1" data-panel="panel-schedules">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span data-i18n="tabSchedules">Schedules</span>
+        </button>
+        <button type="button" role="tab" id="tab-environment" aria-selected="false" tabindex="-1" data-panel="panel-environment">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 9v8"/></svg>
+          <span data-i18n="tabEnvironment">Environment</span>
+          <span id="tabEnvAlertCount" class="tab-count hidden">0</span>
+        </button>
+        <button type="button" role="tab" id="tab-adherence" aria-selected="false" tabindex="-1" data-panel="panel-adherence">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span data-i18n="tabAdherence">Adherence &amp; Replay</span>
+        </button>
+        <button type="button" role="tab" id="tab-reports" aria-selected="false" tabindex="-1" data-panel="panel-reports">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span data-i18n="tabReports">Reports</span>
+        </button>
+        <button type="button" role="tab" id="tab-settings" aria-selected="false" tabindex="-1" data-panel="panel-settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span data-i18n="tabAlerts">Alerts &amp; System</span>
+          <span id="tabAlertCount" class="tab-count hidden">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: 5-SECOND PATIENT OVERVIEW -->
+    <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="panel-inner">
+        <section class="profile">
+          <div class="avatar"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#user"/></svg></div>
+          <div><h2 id="patientName">Loading profile…</h2><span id="patientId"></span> <span id="heroConnPill"></span></div>
+          <div class="health"><span id="heroStatusBadge" class="badge"></span><span id="heroHealthPill"></span></div>
+        </section>
+        <div class="overview-top-grid">
+          <section class="next-med-card">
+            <div class="next-top"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pill"/></svg><span id="nextLabel" data-i18n="nextMedication">Next medication</span>
+              <button class="qa-tab-btn" data-jump="tab-schedules" aria-label="Edit schedule"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button>
+            </div>
+            <div class="next-info">
+              <div><h2 id="nextMedTitle">Loading…</h2><span id="nextMedStatus"></span></div>
+              <div><strong id="nextMedTime"></strong><span id="nextMedCountdown"></span></div>
+            </div>
+            <span id="nextMedReminder"></span>
+          </section>
+          <section class="card summary">
+            <div class="summary-head"><h2 class="card-title" data-i18n="todayActivity">Today’s activity</h2>
+              <button class="qa-tab-btn" data-jump="tab-adherence">Adherence <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button>
+            </div>
+            <div class="activity">
+              <div class="daily-ring"><div><strong id="kpiAdherence">—</strong>Adherence</div></div>
+              <div class="kpi-grid-5">
+                <div class="stat"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#calendar"/></svg> Scheduled doses<strong id="kpiScheduled">—</strong></div>
+                <div class="stat"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#check"/></svg> Acknowledged<strong id="kpiAck">—</strong></div>
+                <div class="stat"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#clock"/></svg> Pending doses<strong id="kpiPending">—</strong></div>
+                <div class="stat"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#warn"/></svg> Missed<strong id="kpiMissed">—</strong></div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section id="attentionCard" class="attention-card">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pulse"/></svg>
+          <div><strong id="attentionTitle"></strong><span id="attentionReason"></span></div>
+          <button class="qa-tab-btn" data-jump="tab-settings"><span id="overviewAlertCount">Alerts</span> <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button>
+        </section>
+        <section>
+          <div class="summary-head"><h2 class="card-title" data-i18n="medCompartments">Medication compartments</h2>
+            <button class="qa-tab-btn" data-jump="tab-schedules">Edit schedule <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button>
+          </div>
+          <p class="supply-note">Select a stock level to review the next dose and refill plan.</p>
+          <div id="liveTrackList" class="tracker-grid"></div>
+        </section>
+        <section id="overviewAlertsCard" class="card" hidden>
+          <div class="card-header"><h2 class="card-title">Active alerts</h2>
+            <button class="qa-tab-btn" data-jump="tab-settings">Alert centre <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button></div>
+          <div id="overviewAlertList" class="alert-list"></div>
+        </section>
+        <div class="two-col">
+          <section class="card">
+            <div class="summary-head"><h2 class="card-title" data-i18n="dailySchedule">Daily schedule</h2><span class="muted" id="dailyDate"></span></div>
+            <div id="dailySchedule"></div>
+          </section>
+          <section class="card">
+            <div class="summary-head"><h2 class="card-title" data-i18n="liveActivity">Live activity</h2>
+              <button class="qa-tab-btn" data-jump="tab-reports">Reports <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button></div>
+            <div id="recentActivity"></div>
+            <button class="qa-tab-btn" data-jump="tab-adherence" id="historyJump">Medication history <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></button>
+          </section>
+        </div>
+        <span class="muted" id="heroStatusSub"></span>
+      </div>
+    </div>
+
+    <!-- TAB 2: MEDICINE SCHEDULES -->
+    <div id="panel-schedules" role="tabpanel" aria-labelledby="tab-schedules" hidden>
+      <section id="builder" class="card"></section>
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="fixedTimes">Fixed medication times</h2>
+            <button id="saveAllSchedulesBtn" type="button" class="btn btn-primary btn-sm" data-i18n="saveAll">Save All Changes</button>
+          </div>
+          <p class="muted" style="margin:0 0 0.9rem;">Choose a tablet count for each time. Save before testing. Test Dispense uses the next scheduled quantity.</p>
+          <div class="edit-warning" id="scheduleConflict" hidden>Another screen changed the schedule. Review your edits before saving. <button id="reloadSchedules" class="btn btn-sm btn-outline">Load saved schedule</button></div><div id="scheduleFormContainer" class="schedule-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Upcoming doses</h2>
+            <span id="ovClockTag" class="badge b-reminder_active">REAL-TIME 1×</span>
+          </div>
+          <div id="ovTimelineGrid" class="timeline-chips"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 3: VIRTUAL DHT11 ENVIRONMENTAL MONITORING -->
+    <div id="panel-environment" role="tabpanel" aria-labelledby="tab-environment" hidden></div>
+
+    <!-- TAB 4: EXPLAINABLE ADHERENCE, READ-ONLY REPLAY & UNIFIED ACTIVITY TIMELINE -->
+    <div id="panel-adherence" role="tabpanel" aria-labelledby="tab-adherence" hidden>
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="adherenceOverview">Adherence overview</h2>
+              <details class="formula"><summary>How adherence is calculated</summary><p id="adhFormulaText" class="muted" style="margin:0.15rem 0 0;">Formula: Adherence % = (Acknowledged eligible doses / Eligible due doses) × 100</p></details>
+            </div>
+            <span id="weekDeltaBadge" class="badge b-reminder_active">Rule-Based</span>
+          </div>
+
+          <div class="rings-grid" style="margin-bottom: 1rem;">
+            <div class="ring-card">
+              <div class="progress-ring-wrapper">
+                <progress id="ringDaily" value="0" max="100" aria-label="Daily adherence" class="progress-ring"></progress>
+                <div id="adhDaily" class="progress-ring-content" aria-hidden="true">—</div>
+              </div>
+              <strong style="font-size:0.86rem;">Today</strong>
+              <span id="adhDailySub" class="muted">0 outcomes</span>
+            </div>
+            <div class="ring-card">
+              <div class="progress-ring-wrapper">
+                <progress id="ringWeekly" value="0" max="100" aria-label="Weekly adherence" class="progress-ring"></progress>
+                <div id="adhWeekly" class="progress-ring-content" aria-hidden="true">—</div>
+              </div>
+              <strong style="font-size:0.86rem;">7 days</strong>
+              <span id="adhWeeklySub" class="muted">0 outcomes</span>
+            </div>
+            <div class="ring-card">
+              <div class="progress-ring-wrapper">
+                <progress id="ringMonthly" value="0" max="100" aria-label="Monthly adherence" class="progress-ring"></progress>
+                <div id="adhMonthly" class="progress-ring-content" aria-hidden="true">—</div>
+              </div>
+              <strong style="font-size:0.86rem;">30 days</strong>
+              <span id="adhMonthlySub" class="muted">0 outcomes</span>
+            </div>
+          </div>
+
+          <div class="two-col" style="margin-bottom:1rem;">
+            <div>
+              <h3 style="margin:0 0 0.45rem;font-size:0.88rem;">Daily outcomes · 7 days</h3>
+              <div class="legend"><span>Acknowledged</span><span>Missed</span><span>Faults</span></div><div id="adherenceChart" class="chart-panel"></div>
+            </div>
+            <div>
+              <h3 style="margin:0 0 0.45rem;font-size:0.88rem;">Adherence calendar · 14 days</h3>
+              <output id="calendarReadout" class="muted">Select a day for outcomes</output><div id="calendar14d" class="cal-grid"></div>
+              <h3 style="margin:0.8rem 0 0.4rem;font-size:0.88rem;">Weekly trend</h3>
+              <div id="weeklyTrendChart" class="chart-panel"></div>
+            </div>
+          </div>
+
+          <h3 style="margin:0 0 0.5rem;font-size:0.9rem;">Rule-based insights · non-diagnostic</h3>
+          <div id="explainableInsightsList" style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1rem;"></div>
+
+          <h3 style="margin:0 0 0.5rem;font-size:0.9rem;">Compartment history · 30 days</h3>
+          <div class="table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Slot</th>
+                  <th scope="col">Medicine</th>
+                  <th scope="col">Acknowledged</th>
+                  <th scope="col">Missed</th>
+                  <th scope="col">Faults</th>
+                  <th scope="col">Avg ACK Delay</th>
+                  <th scope="col">Adherence</th>
+                </tr>
+              </thead>
+              <tbody id="compartmentStatsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Upgraded Read-Only Event Replay Player (Upgrade 10) -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="eventReplay">Event replay</h2>
+              <p class="muted" style="margin:0.15rem 0 0;">Replays historical episodes strictly from stored logs — never triggers dispensing or alters state.</p>
+            </div>
+            <span class="badge b-passage_detected">STRICTLY READ-ONLY</span>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.8rem;">
+            <select aria-label="Replay episode" id="replayEpisodeSelect" style="flex:1;min-width:220px;"></select>
+            <select aria-label="Replay speed" id="replaySpeedSelect" style="width:auto;min-width:95px;">
+              <option value="1800">0.5× Speed</option>
+              <option value="1000" selected>1× Speed</option>
+              <option value="450">2× Speed</option>
+            </select>
+            <button id="replayPrevBtn" type="button" class="btn btn-sm btn-outline">Prev</button>
+            <button id="replayPlayBtn" type="button" class="btn btn-sm btn-primary">Play</button>
+            <button id="replayPauseBtn" type="button" class="btn btn-sm btn-outline">Pause</button>
+            <button id="replayNextBtn" type="button" class="btn btn-sm btn-outline">Next</button>
+            <button id="replayRestartBtn" type="button" class="btn btn-sm btn-soft-teal">Replay</button>
+          </div>
+
+          <div class="replay-box">
+            <div class="replay-tft-shell">
+              <canvas id="replayTft" width="480" height="320" role="img" aria-label="Read-only 480 by 320 colour TFT event replay display"></canvas>
+              <div class="replay-tft-meta">
+                <span id="replayStepTag">Step 0 / 0</span>
+                <span id="replayTimeTag">--:--:--</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <div id="replayMarkers" class="replay-markers"></div>
+              <div class="progress-track" style="height:7px;background:rgba(255,255,255,0.12);">
+                <div id="replayProgressFill" class="progress-fill" style="width:0%;"></div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+                <span id="replayServoPill" class="replay-pill">Servo: Closed</span>
+                <span id="replayDropPill" class="replay-pill">Tablet Drop: No</span>
+                <span id="replayIrPill" class="replay-pill">IR Beam: Clear</span>
+                <span id="replayAlertPill" class="replay-pill">Alert: None</span>
+              </div>
+              <strong id="replayEventTitle" style="font-size:0.96rem;">Select an episode to inspect step-by-step transitions.</strong>
+              <div id="replayEventMsg" style="font-size:0.8rem;color:#cbd5e1;">Complete a dose or scenario to populate replayable audit episodes.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Upgrade 5: Activity history (Click any event for detail modal) -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="activityHistory">Activity history</h2>
+              <p class="muted" style="margin:0.15rem 0 0;">Click any event to inspect its complete audit record. Deduplicated live stream.</p>
+            </div>
+            <div class="filter-pills" role="group" aria-label="Filter unified timeline">
+              <button type="button" class="filter-pill active" data-filter="all">All Events</button>
+              <button type="button" class="filter-pill" data-filter="medication">Medication</button>
+              <button type="button" class="filter-pill" data-filter="alerts">Alerts</button>
+              <button type="button" class="filter-pill" data-filter="emergency">Emergency</button>
+              <button type="button" class="filter-pill" data-filter="system">System</button>
+              <button type="button" class="filter-pill" data-filter="diagnostics">Diagnostics</button>
+            </div>
+          </div>
+          <div id="unifiedTimelineList" style="display:flex;flex-direction:column;gap:0.5rem;max-height:360px;overflow-y:auto;"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 4: REPORTING & EXPORT CENTRE -->
+    <div id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden>
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+              <img src="/static/img/logo.svg" alt="" width="32" height="32" />
+              <div>
+                <h2 class="card-title" data-i18n="reportsExports">Reports &amp; exports</h2>
+                <p class="muted" style="margin:0.15rem 0 0;">Review, print or export simulated events.</p>
+              </div>
+            </div>
+            <div class="no-print" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button id="exportCsvBtn" type="button" class="btn btn-sm btn-teal">Export CSV</button>
+              <button id="printReportBtn" type="button" class="btn btn-sm btn-primary">Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div class="no-print" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:0.65rem;margin-bottom:1rem;">
+            <div class="field">
+              <label for="repType">Report Type</label>
+              <select id="repType">
+                <option value="daily">Daily Medication Report</option>
+                <option value="weekly">Weekly Adherence Report</option>
+                <option value="monthly">Monthly Adherence Report</option>
+                <option value="missed">Missed-Dose Report</option>
+                <option value="faults">Dispenser Fault Report</option>
+                <option value="emergency">Emergency History Report</option>
+                <option value="environment">Environmental Monitoring Report</option>
+                <option value="complete">Complete Event Log</option>
+              </select>
+            </div>
+            <div class="field"><label for="repFrom">Date From</label><input id="repFrom" type="date" /></div>
+            <div class="field"><label for="repTo">Date To</label><input id="repTo" type="date" /></div>
+            <div class="field">
+              <label for="repSlot">Slot Filter</label>
+              <select id="repSlot"><option value="">All Slots</option><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option></select>
+            </div>
+            <div class="field" style="align-self:end;"><button id="loadReportBtn" type="button" class="btn btn-soft-blue" style="width:100%;">Generate Report</button></div>
+          </div>
+
+          <div style="background:var(--blue-soft);border:1px solid rgba(25,118,210,0.22);border-radius:12px;padding:0.85rem 1rem;margin-bottom:0.9rem;font-size:0.82rem;">
+            <strong>SIMULATED DATA</strong>
+            <div id="reportNumbers" aria-live="polite"></div><div id="reportMetaDetails" class="muted">Click "Generate Report" to load filtered records.</div>
+          </div>
+
+          <div class="table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Medicine</th>
+                  <th scope="col">Slot</th>
+                  <th scope="col">Event Type</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Origin</th>
+                </tr>
+              </thead>
+              <tbody id="reportTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 5: SMART ALERT CENTRE, RELIABILITY CENTRE & ACCESSIBILITY SETTINGS -->
+    <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <div class="panel-inner">
+        <!-- Smart Notification & Alert Centre -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="alertCentre">Alert centre</h2>
+              <p id="alertStatsLine" class="muted" style="margin:0.15rem 0 0;">Lifecycle: NEW → VIEWED → ACKNOWLEDGED → RESOLVED · Local network alerts only.</p>
+            </div>
+            <span id="alertCountBadge" class="badge b-acknowledged">0 Active</span>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
+            <select aria-label="Filter priority" id="alertFilterPriority" style="width:auto;min-width:140px;">
+              <option value="ALL">All Priorities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+              <option value="INFORMATION">INFORMATION</option>
+            </select>
+            <select aria-label="Filter status" id="alertFilterStatus" style="width:auto;min-width:145px;">
+              <option value="ACTIVE">Active Only</option>
+              <option value="ALL">All History</option>
+              <option value="NEW">NEW</option>
+              <option value="VIEWED">VIEWED</option>
+              <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+              <option value="RESOLVED">RESOLVED</option>
+            </select>
+            <select aria-label="Alert order" id="alertSortBy" style="width:auto;min-width:140px;">
+              <option value="priority">Sort: Priority</option>
+              <option value="newest">Sort: Newest</option>
+            </select>
+          </div>
+          <div id="alertList" class="alert-list"></div>
+        </section>
+
+        <!-- Upgrade 9: System Status & Reliability Centre (Backup & Restore) -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="systemHealth">System health &amp; backups</h2>
+              <p class="muted" style="margin:0.15rem 0 0;">Review local services and restore saved data. A backup is created before every restore.</p>
+            </div>
+            <span id="sysOverallBadge" class="badge b-acknowledged">HEALTHY</span>
+          </div>
+
+          <div id="reliabilityGrid" class="diag-grid" style="margin-bottom:0.9rem;"></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.55rem;align-items:center;padding-top:0.75rem;border-top:1px solid var(--border);">
+            <button id="createBackupBtn" type="button" class="btn btn-sm btn-teal">Create Data Backup</button>
+            <select aria-label="Saved backup" id="backupSelect" style="width:auto;min-width:220px;"><option value="">No backups created yet</option></select>
+            <button id="restoreBackupBtn" type="button" class="btn btn-sm btn-outline">Restore Selected Backup</button>
+            <a class="btn btn-sm btn-soft-blue" href="/login">Demo Login Page</a>
+            <button id="logoutSessionBtn" type="button" class="btn btn-sm btn-outline">Logout Demo Session</button>
+          </div>
+        </section>
+
+        <!-- System & Accessibility Settings -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">System &amp; Accessibility Settings</h2>
+            <span id="settingsLanIp" class="status-chip clock">LAN: —</span>
+          </div>
+
+          <form id="settingsForm" class="settings-grid">
+            <div class="field"><label for="setReminderTimeout">Reminder / ACK Timeout (sec)</label><input id="setReminderTimeout" type="number" min="5" max="300" required /></div>
+            <div class="field"><label for="setDispensingTimeout">Dispensing / IR Timeout (sec)</label><input id="setDispensingTimeout" type="number" min="3" max="120" required /></div>
+            <div class="field">
+              <label for="setLanguage">Interface Language</label>
+              <select id="setLanguage"><option value="en">English</option><option value="te">తెలుగు (Telugu)</option></select>
+            </div>
+            <div class="field">
+              <label for="setMode">Operating Mode</label>
+              <select id="setMode"><option value="SIMULATION">Simulation (Software)</option><option value="HARDWARE" disabled>Hardware adapter (unavailable in demo)</option></select>
+            </div>
+            <div class="field" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.2rem;">
+              <label class="toggle"><input id="setLargeFont" type="checkbox" /> Large Font Mode</label>
+              <label class="toggle"><input id="setHighContrast" type="checkbox" /> High Contrast Mode</label>
+              <label class="toggle"><input id="setAudioNotif" type="checkbox" /> Audio Notifications</label>
+              <label class="toggle"><input id="setVisualNotif" type="checkbox" /> Visual Notifications</label>
+            </div>
+            <div class="field" style="display:flex;flex-direction:column;gap:0.6rem;padding-top:0.2rem;">
+              <label class="toggle"><input id="setBuzzer" type="checkbox" /> Virtual Buzzer</label>
+              <label class="toggle"><input id="setLed" type="checkbox" /> Virtual LEDs</label>
+              <label class="toggle"><input id="setDemo" type="checkbox" /> Demo Mode</label>
+              <button type="submit" class="btn btn-teal" style="width:100%;margin-top:0.35rem;" data-i18n="saveSettings">Save Settings</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <div class="safety-bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div data-i18n="safetyNote">
+        <strong>Clinical Accuracy:</strong> Dispensing ≠ Passage Detection ≠ Patient Acknowledgement ≠ Confirmed Ingestion. Every acknowledged dose is logged as <strong>"Acknowledged – Ingestion Unverified"</strong>.
+      </div>
+    </div>
+  </main>
+
+  <!-- Event Detail Inspection Modal -->
+  <div id="eventDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="evModalTitle">
+    <div class="modal-dialog">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <h2 id="evModalTitle" style="margin:0;font-size:1.05rem;">Event Record Details</h2>
+        <button id="closeEvModalBtn" type="button" class="btn btn-sm btn-outline">Close</button>
+      </div>
+      <div id="evModalBody" style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.86rem;"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Emergency SOS Caregiver Overlay -->
+  <div id="sosOverlayModal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="sosModalTitle">
+    <div class="modal-dialog sos-modal-dialog">
+      <span class="badge p-critical" style="margin-bottom:0.6rem;">CRITICAL · LOCAL ALERT</span>
+      <h2 id="sosModalTitle" style="margin:0 0 0.35rem;color:var(--red-dark);font-size:1.3rem;">Emergency SOS Activated</h2>
+      <p id="sosModalDesc" style="margin:0 0 0.9rem;font-size:0.9rem;color:var(--ink-soft);">Patient pressed the Emergency SOS control. Local Wi-Fi alert only — not sent to external emergency services.</p>
+      <div class="field" style="margin-bottom:0.85rem;">
+        <label for="sosModalNotes">Resolution note (saved to history)</label>
+        <input id="sosModalNotes" type="text" placeholder="e.g., Spoke with patient, confirmed safe" />
+      </div>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button id="sosModalResolveBtn" type="button" class="btn btn-red" style="flex:1;">Confirm safe &amp; resolve SOS</button>
+        <button id="sosModalMinimizeBtn" type="button" class="btn btn-outline">Keep alert active</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Demo Session Lock Overlay -->
+  <div id="sessionLockModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lockModalTitle">
+    <div class="modal-dialog" style="max-width:400px;">
+      <div style="text-align:center;margin-bottom:1rem;">
+        <img src="/static/img/logo.svg" alt="" width="46" height="46" style="margin-bottom:0.4rem;" />
+        <h2 id="lockModalTitle" style="margin:0;font-size:1.15rem;">Caregiver Session Locked</h2>
+        <p class="muted" style="margin:0.2rem 0 0;">Local demo access control (not production auth).</p>
+      </div>
+      <form id="unlockForm" style="display:flex;flex-direction:column;gap:0.7rem;">
+        <input aria-label="Caregiver username" id="unlockUser" type="text" placeholder="Demo username (caregiver)" required />
+        <input aria-label="Demo PIN" id="unlockPin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit demo PIN" required />
+        <div id="unlockErr" class="login-error hidden"></div>
+        <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
+        <button id="unlockQuickBtn" type="button" class="btn btn-teal">One-Click Judge Unlock</button>
+      </form>
+    </div>
+  </div>
+
+  <dialog id="resolveDialog" class="modal-dialog">
+    <form method="dialog">
+      <h2>Resolve alert</h2>
+      <p id="resolveTitle"></p>
+      <label for="resolutionNote">Optional resolution note</label>
+      <input id="resolutionNote" type="text" maxlength="300">
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-outline">Cancel</button>
+        <button value="resolve" class="btn btn-teal">Resolve alert</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog class="refill-dialog" id="thresholdDialog" aria-labelledby="thresholdTitle">
+    <form id="thresholdForm">
+      <strong id="thresholdTitle">Low-stock reminder</strong>
+      <p id="thresholdMedicine"></p>
+      <label for="thresholdInput">Alert when tablets remaining reach</label>
+      <div class="refill-input"><input id="thresholdInput" type="number" min="0" step="1" inputmode="numeric" required autofocus></div>
+      <output id="thresholdPreview"></output>
+      <div id="thresholdError" role="alert"></div>
+      <footer><button type="button" class="btn btn-outline" id="thresholdCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="thresholdSave">Save threshold</button></footer>
+    </form>
+  </dialog>
+  <script src="/static/js/live.js"></script>
+  <script src="/static/js/inventory.js"></script>
+  <script src="/static/js/audio.js"></script>
+  <script src="/static/js/i18n.js?v=3.1"></script>
+  <script src="/static/js/care.js?v=3.1"></script>
+  <script src="/static/js/companion.js?v=3.1"></script>
+  <script src="/static/js/environment.js?v=3.1"></script>
+  <script src="/static/js/dashboard.js?v=3.1"></script>
+</body>
+</html>

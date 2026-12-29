@@ -1,0 +1,30 @@
+[
+  {
+    "slot": 1,
+    "medicine": "Metformin",
+    "time": "09:00",
+    "enabled": true,
+    "patient_id": "MED-001"
+  },
+  {
+    "slot": 2,
+    "medicine": "Amlodipine",
+    "time": "13:00",
+    "enabled": true,
+    "patient_id": "MED-001"
+  },
+  {
+    "slot": 3,
+    "medicine": "Atorvastatin",
+    "time": "18:00",
+    "enabled": true,
+    "patient_id": "MED-001"
+  },
+  {
+    "slot": 4,
+    "medicine": "Aspirin",
+    "time": "21:00",
+    "enabled": true,
+    "patient_id": "MED-001"
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "patient_id": "MED-003",
+  "limits_configured": false,
+  "min_temp_c": null,
+  "max_temp_c": null,
+  "min_humidity_pct": null,
+  "max_humidity_pct": null,
+  "limit_source": "",
+  "medicine_limits": [],
+  "sampling_interval_sec": 2.0,
+  "stale_threshold_sec": 10.0,
+  "deterministic": false
+}

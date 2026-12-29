@@ -1,0 +1,11 @@
+{
+  "patient_id": "MED-002",
+  "meals": {
+    "breakfast": "08:00",
+    "lunch": "13:00",
+    "dinner": "20:00"
+  },
+  "sequences": [],
+  "page": "home",
+  "revision": 0
+}

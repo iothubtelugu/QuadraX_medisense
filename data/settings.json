@@ -1,0 +1,15 @@
+{
+  "reminder_timeout_sec": 15,
+  "dispensing_timeout_sec": 8,
+  "buzzer_enabled": true,
+  "led_enabled": true,
+  "demo_mode": true,
+  "operating_mode": "SIMULATION",
+  "esp32_base_url": "http://192.168.4.1",
+  "language": "en",
+  "large_font": false,
+  "high_contrast": false,
+  "audio_notifications": true,
+  "visual_notifications": true,
+  "patient_id": "MED-001"
+}

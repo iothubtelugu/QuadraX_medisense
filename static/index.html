@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediSense AI — Smarter Medication, Safer Living</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <link rel="stylesheet" href="/static/css/index.css" />
+</head>
+<body class="landing">
+  <header class="topbar">
+    <div class="frame">
+      <a class="brand" href="/" aria-label="MEDISENSE AI home">
+        <img src="/static/img/logo.svg" class="brand-svg" width="39" height="39" alt="">
+        <span class="brand-title">MEDISENSE <em>AI</em></span>
+      </a>
+      <nav id="sections" aria-label="Product">
+        <a href="#features">Features</a><a href="#workflow">How it works</a>
+        <a href="#architecture">Architecture</a><a href="#team">Team</a>
+      </nav>
+      <a href="/login" class="btn btn-outline"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#user"/></svg> Caregiver login</a>
+      <button class="btn btn-outline menu" aria-controls="sections" aria-expanded="false" aria-label="Navigation"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#menu"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="land-hero">
+      <div class="frame hero-grid">
+        <div class="intro">
+          <div class="eyebrow"><span></span> MediSense AI 3.0</div>
+          <h1 aria-label="Smarter Medication, Safer Living.">Smarter Medication,<br><strong>Safer Living.</strong></h1>
+          <p>Follow each patient’s meal schedule, dispensing events and alerts in one local dashboard.</p>
+          <div class="launch">
+            <a href="/device" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#cube"/></svg> Launch Virtual Dispenser <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></a>
+            <a href="/dashboard" class="btn btn-outline"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#grid"/></svg> Open Caregiver Dashboard</a>
+          </div>
+          <div class="local"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#wifi"/></svg> Works offline <b></b> <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#shield"/></svg> Simulated data only</div>
+        </div>
+        <figure>
+          <div class="orbit"></div>
+          <img fetchpriority="high" src="/static/img/medisense_3d.png" alt="Four transparent medicine compartments, a display, two buttons and a collection tray on the simulated dispenser" width="857" height="728">
+          <div class="callout bins"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pill"/></svg><div>4 compartments<small>Individual schedules</small></div></div>
+          <div class="callout sensor"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pulse"/></svg><div>IR detection<small>Tablet passage</small></div></div>
+        </figure>
+      </div>
+    </section>
+    <section id="features" class="frame band" aria-label="Key features">
+      <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#pill"/></svg><h2>Automated dispensing</h2><p>Set fixed times and meal-based steps across four compartments.</p></article>
+      <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#watch"/></svg><h2>Two virtual watches</h2><p>View patient reminders and caregiver notifications.</p></article>
+      <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#chart"/></svg><h2>Adherence tracking</h2><p>Review daily outcomes and weekly trends.</p></article>
+      <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#bell"/></svg><h2>Caregiver alerts</h2><p>Respond to missed doses, faults and SOS.</p></article>
+    </section>
+    <section id="workflow" class="frame block steps">
+      <div><div class="eyebrow">How it works</div>
+        <h2>What happened after the reminder?</h2>
+        <p> Did the gate open? Did a tablet reach the tray? Did the patient respond?</p>
+        <p>MediSense AI records each step separately. An acknowledgement never confirms ingestion.</p>
+        <a href="/device">Try a guided demo <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#arrow"/></svg></a>
+      </div>
+      <ol>
+        <li><h3>Plan each dose</h3>Choose times and quantities. The dashboard estimates when each compartment will need a refill.</li>
+        <li><h3>Watch the gate open</h3>At the scheduled time, the virtual watch shows a reminder. Simulate passage or a jam.</li>
+        <li><h3>Record the response</h3>After passage, tap ACK on the watch or dispenser. A timeout creates a local alert.</li>
+        <li><h3>Review the history</h3>Replay a dose, inspect the rules behind an alert or export a report.</li>
+      </ol>
+    </section>
+    <section id="architecture">
+      <div class="frame block">
+        <div class="eyebrow">System architecture</div>
+        <h2>Two screens on one local network</h2>
+        <div class="flow">
+          <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#cube"/></svg><h3>Dispenser &amp; watches</h3><p>On the laptop, run a scenario, advance the clock or simulate a component fault.</p></article>
+          <span>REST API</span>
+          <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#server"/></svg><h3>FastAPI server</h3><p>Each patient has a separate clock, four compartments and local event history.</p></article>
+          <span>WebSocket</span>
+          <article><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#phone"/></svg><h3>Caregiver dashboard</h3><p>Scan the dispenser page’s QR code on the same Wi-Fi network to follow events from a phone.</p></article>
+        </div>
+        <p>Software simulation only. SOS reaches the local dashboard and does not contact emergency services.</p>
+      </div>
+    </section>
+    <section id="team" class="frame block">
+      <div class="eyebrow">NEXITH ’26 · Project team</div><h2>Department of ECE, RGUKT R K Valley</h2>
+      <div class="land-team-grid">
+          <article class="card team-card"><span class="team-avatar">BR</span><h3>B. Revanth</h3><p class="team-role">Team Leader</p><span class="muted">System Architecture &amp; Integration</span></article>
+          <article class="card team-card"><span class="team-avatar teal">KJ</span><h3>K. Jagadeeshwar</h3><p class="team-role">Hardware Lead</p><span class="muted">Digital Twin Sensors &amp; Actuators</span></article>
+          <article class="card team-card"><span class="team-avatar">GS</span><h3>G. Sukitha</h3><p class="team-role">Software Lead</p><span class="muted">Dashboard, Analytics &amp; WebSockets</span></article>
+          <article class="card team-card"><span class="team-avatar teal">PV</span><h3>P. Varshitha</h3><p class="team-role">Design &amp; QA</p><span class="muted">UX Design, Validation &amp; Pitch</span></article>
+        </div>
+    </section>
+  </main>
+  <footer><div class="frame"><strong>MediSense AI</strong><a href="/device">Virtual dispenser</a><a href="/dashboard">Dashboard</a><a href="/login">Demo login</a><a href="/api/health">API health</a></div></footer>
+  <script>
+    const menu = document.querySelector(".menu");
+    function expand(open) {
+      menu.setAttribute("aria-expanded", String(open));
+      document.getElementById("sections").classList.toggle("open", open);
+    }
+    menu.onclick = () => expand(menu.getAttribute("aria-expanded") !== "true");
+    document.addEventListener("click", event => { if (!menu.contains(event.target)) expand(false); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") expand(false); });
+  </script>
+</body>
+</html>
